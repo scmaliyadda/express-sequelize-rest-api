@@ -5,19 +5,40 @@ const Student = require('../models/student');
 const router = express.Router();
 
 // retrieve all (/students)
-router.get('/', async (req, res) => {
-    const students = await Student.findAll();
-    res.json(students);
+router.get('/', async (req, res) => {                                                                             
+    const {name,program, page=1, limit= 10} = req.query
+    let students = await student.findAll()
+    if (name && name.trim() !== "") {
+        students = await Student.findAll({
+            where: {
+              name
+            }
+          });
+    }
+    if (program && program.trim()!== ""){
+        students = await Student.findAll({
+            where:{
+                program
+            }
+        })}
+    if (students === undefined || students.length === 0 ||students[0]===""){
+        res.status(404).json({
+            error: "We could not find any students."
+        })
+    }
+    const startIndex = (page - 1) * limit;
+    const endIndex = page * limit;
+    students = students.slice(startIndex, endIndex);
+    res
+    .status(200)
+    .json(students);
 });
 
-// retrieve by id (/students/{id})
 router.get('/:id', async (req, res) => {
     const student = await Student.findByPk(req.params.id)
     if (!student) return res.status(404).json({ error: 'Student not found' });
     res.json(student);
 });
-
-// create student (/students)
 router.post(
     '/',
     [
@@ -41,9 +62,6 @@ router.post(
         }
     }
 );
-
-
-// update student (/students/{id})
 router.put(
     '/:id',
     [
@@ -70,8 +88,6 @@ router.put(
         }
     }
 );
-
-// Delete student (/students/:id)
 router.delete('/:id', async (req, res) => {
     const student = await Student.findByPk(req.params.id);
     if (!student) return res.status(404).json({ error: 'Student not found' });
